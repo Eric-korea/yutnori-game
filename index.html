@@ -1112,34 +1112,26 @@
     const baseX = [-66, -23, 23, 66];
     let css = "";
 
+    // 배(앞면)는 항상 밝은 나무 + X 표시, 등(뒷면)은 항상 진한 나무.
+    // 윷이 뒤집혀 착지하면 rotateX 180deg 쪽(등)이 보인다.
+    const faceBelly = (idx) =>
+      '<svg viewBox="0 0 30 148" preserveAspectRatio="none">' +
+        '<rect x="1.5" y="1.5" width="27" height="145" rx="13.5" fill="url(#woodA)" stroke="#B08651" stroke-width="2"/>' +
+        '<path d="M9 24 L21 36 M21 24 L9 36" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>' +
+        (useBackdo && idx === 0
+          ? '<circle cx="15" cy="74" r="6.5" fill="#C83E2B"/>'
+          : '<path d="M9 68 L21 80 M21 68 L9 80" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>') +
+        '<path d="M9 112 L21 124 M21 112 L9 124" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>' +
+      '</svg>';
+    const faceBack =
+      '<svg viewBox="0 0 30 148" preserveAspectRatio="none">' +
+        '<rect x="1.5" y="1.5" width="27" height="145" rx="13.5" fill="url(#woodB)" stroke="#4A2A13" stroke-width="2"/>' +
+        '<path d="M8 40 Q15 47 22 40" stroke="rgba(0,0,0,0.22)" stroke-width="2" fill="none"/>' +
+        '<path d="M8 104 Q15 111 22 104" stroke="rgba(0,0,0,0.22)" stroke-width="2" fill="none"/>' +
+      '</svg>';
+
     stage.innerHTML = sticks.map((belly, i) => {
       const rot = (Math.random() * 2 - 1);
-      const faceBelly = belly
-        ? '<svg viewBox="0 0 30 148" preserveAspectRatio="none">' +
-            '<rect x="1.5" y="1.5" width="27" height="145" rx="13.5" fill="url(#woodA)" stroke="#B08651" stroke-width="2"/>' +
-            '<path d="M9 24 L21 36 M21 24 L9 36" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>' +
-            (i === 0 && useBackdo
-              ? '<circle cx="15" cy="74" r="6.5" fill="#C83E2B"/>'
-              : '<path d="M9 68 L21 80 M21 68 L9 80" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>') +
-            '<path d="M9 112 L21 124 M21 112 L9 124" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>' +
-          '</svg>'
-        : '<svg viewBox="0 0 30 148" preserveAspectRatio="none">' +
-            '<rect x="1.5" y="1.5" width="27" height="145" rx="13.5" fill="url(#woodB)" stroke="#4A2A13" stroke-width="2"/>' +
-            '<path d="M8 40 Q15 47 22 40" stroke="rgba(0,0,0,0.22)" stroke-width="2" fill="none"/>' +
-            '<path d="M8 104 Q15 111 22 104" stroke="rgba(0,0,0,0.22)" stroke-width="2" fill="none"/>' +
-          '</svg>';
-      const faceBack = belly
-        ? '<svg viewBox="0 0 30 148" preserveAspectRatio="none">' +
-            '<rect x="1.5" y="1.5" width="27" height="145" rx="13.5" fill="url(#woodB)" stroke="#4A2A13" stroke-width="2"/>' +
-            '<path d="M8 40 Q15 47 22 40" stroke="rgba(0,0,0,0.22)" stroke-width="2" fill="none"/>' +
-            '<path d="M8 104 Q15 111 22 104" stroke="rgba(0,0,0,0.22)" stroke-width="2" fill="none"/>' +
-          '</svg>'
-        : '<svg viewBox="0 0 30 148" preserveAspectRatio="none">' +
-            '<rect x="1.5" y="1.5" width="27" height="145" rx="13.5" fill="url(#woodA)" stroke="#B08651" stroke-width="2"/>' +
-            '<path d="M9 24 L21 36 M21 24 L9 36" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>' +
-            '<path d="M9 68 L21 80 M21 68 L9 80" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>' +
-            '<path d="M9 112 L21 124 M21 112 L9 124" stroke="#8C5832" stroke-width="2.4" stroke-linecap="round"/>' +
-          '</svg>';
 
       // 애니메이션 키프레임 값
       const x0 = baseX[i] + (Math.random() * 10 - 5);
@@ -1168,7 +1160,7 @@
         '}';
 
       return '<div class="toss-stick" style="animation:toss' + i + ' 980ms cubic-bezier(.25,.6,.35,1) ' + (i * 35) + 'ms forwards;">' +
-        '<div class="stick-face belly">' + faceBelly + '</div>' +
+        '<div class="stick-face belly">' + faceBelly(i) + '</div>' +
         '<div class="stick-face back">' + faceBack + '</div>' +
         '</div>';
     }).join("");
@@ -1556,7 +1548,7 @@
 
     const turnBtn = $("turn-btn");
     turnBtn.disabled = !!winner;
-    turnBtn.textContent = winner ? "게임 끝" : teamLabel(currentTeam === "red" ? "blue" : "red") + "로 넘기기 →";
+    turnBtn.textContent = winner ? "게임 끝" : teamLabel(currentTeam === "red" ? "blue" : "red") + "으로 넘기기 →";
 
     const movesRow = $("moves-row");
     if (pendingMoves.length === 0) {
