@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F6EFE2">
+<meta name="description" content="친구들과 2:2 팀전으로 즐기는 윷놀이">
+<title>윷놀이 2:2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6EFE2;
+    --surface: #FFFDF8;
+    --board-bg: #EFE2CA;
+    --board-line: #B59970;
+    --ink: #2A2118;
+    --ink-muted: #766654;
+    --red: #D63B2F;
+    --red-dark: #A8281E;
+    --red-soft: rgba(214, 59, 47, 0.14);
+    --blue: #2563EB;
+    --blue-dark: #1D4ED8;
+    --blue-soft: rgba(37, 99, 235, 0.14);
+    --gold: #D98A16;
+    --border: rgba(42, 33, 24, 0.12);
+    --shadow: 0 6px 20px rgba(58, 40, 20, 0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #181410;
+      --surface: #241E18;
+      --board-bg: #2E261D;
+      --board-line: #68553E;
+      --ink: #F5EDE0;
+      --ink-muted: #A99A88;
+      --red: #EE5246;
+      --red-dark: #C5382D;
+      --red-soft: rgba(238, 82, 70, 0.2);
+      --blue: #4B83F2;
+      --blue-dark: #3367D6;
+      --blue-soft: rgba(75, 131, 242, 0.2);
+      --gold: #F0A632;
+      --border: rgba(245, 237, 224, 0.12);
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  button, .sticks-mini, .piece-group, .wait-piece {
+    touch-action: manipulation;
+  }
+
+  .app {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 12px 14px calc(22px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 22px;
+    font-weight: 400;
+  }
+
+  .toggles {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .pill-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-muted);
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .pill-btn.active {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+
+  /* Teams Bar */
+  .teams-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .team-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .team-card.red.turn {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px var(--red-soft);
+  }
+
+  .team-card.blue.turn {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-soft);
+  }
+
+  .team-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .team-name {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .dot.red { background: var(--red); }
+  .dot.blue { background: var(--blue); }
+
+  .team-goal {
+    font-size: 12px;
+    color: var(--ink-muted);
+    font-weight: 700;
+  }
+
+  .waiting-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+  }
+
+  .wait-piece {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    transition: transform 0.15s ease;
+  }
+
+  .wait-piece.red { background: var(--red); }
+  .wait-piece.blue { background: var(--blue); }
+
+  .wait-piece.selectable {
+    animation: pulseRing 1s infinite;
+    transform: scale(1.1);
+  }
+
+  .wait-empty {
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  @keyframes pulseRing {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217, 138, 22, 0.7); }
+    50% { box-shadow: 0 0 0 5px rgba(217, 138, 22, 0); }
+  }
+
+  /* Board */
+  .board-wrap {
+    background: var(--board-bg);
+    border: 2.5px solid var(--board-line);
+    border-radius: 22px;
+    padding: 8px;
+    box-shadow: var(--shadow);
+    position: relative;
+  }
+
+  .board-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .node-circle {
+    cursor: pointer;
+  }
+
+  .piece-group {
+    cursor: pointer;
+  }
+
+  .piece-selectable {
+    animation: piecePulse 0.9s infinite ease-in-out;
+  }
+
+  @keyframes piecePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+  }
+
+  /* Status & Pending Moves */
+  .status-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .status-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .status-msg {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .undo-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--ink-muted);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .undo-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .moves-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .move-chip {
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .move-chip.selected {
+    background: var(--gold);
+    color: #fff;
+    border-color: var(--gold);
+  }
+
+  /* Yut Thrower Dock */
+  .yut-dock {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 12px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sticks-mini {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-height: 62px;
+    background: var(--board-bg);
+    border-radius: 12px;
+    padding: 6px 8px;
+    cursor: pointer;
+  }
+
+  .sticks-mini.throwing .mini-stick {
+    animation: miniToss 0.38s ease;
+  }
+
+  @keyframes miniToss {
+    0% { transform: translateY(0) rotate(0deg); }
+    45% { transform: translateY(-14px) rotate(16deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+
+  .mini-stick {
+    width: 18px;
+    height: 50px;
+  }
+
+  .throw-btn {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 16px 20px;
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 19px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--red-dark);
+    white-space: nowrap;
+  }
+
+  .throw-btn.blue-turn {
+    background: var(--blue);
+    box-shadow: 0 4px 0 var(--blue-dark);
+  }
+
+  .throw-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--red-dark);
+  }
+
+  .throw-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+  }
+
+  /* Winner Overlay inside card */
+  .win-banner {
+    display: none;
+    background: var(--surface);
+    border: 2px solid var(--gold);
+    border-radius: 18px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .win-banner.show {
+    display: block;
+  }
+
+  .win-title {
+    font-family: Jua, Pretendard, sans-serif;
+    font-size: 26px;
+    margin: 0 0 6px;
+  }
+
+  .reset-big {
+    margin-top: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 12px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🪵 윷놀이 2:2</h1>
+    <div class="toggles">
+      <button class="pill-btn active" id="btn-backdo" type="button">빽도</button>
+      <button class="pill-btn" id="btn-nak" type="button">낙</button>
+      <button class="pill-btn active" id="btn-sound" type="button">소리</button>
+      <button class="pill-btn" id="btn-reset" type="button">새 게임</button>
+    </div>
+  </header>
+
+  <div class="win-banner" id="win-banner">
+    <div class="win-title" id="win-title">🎉 홍팀 승리!</div>
+    <div style="font-size:13px;color:var(--ink-muted);" id="win-sub">말 4개가 모두 완주했어요</div>
+    <button class="reset-big" id="win-reset-btn" type="button">한 판 더 하기</button>
+  </div>
+
+  <div class="teams-bar">
+    <div class="team-card red turn" id="card-red">
+      <div class="team-head">
+        <span class="team-name"><span class="dot red"></span>홍팀</span>
+        <span class="team-goal" id="goal-red">완주 0/4</span>
+      </div>
+      <div class="waiting-row" id="wait-red"></div>
+    </div>
+    <div class="team-card blue" id="card-blue">
+      <div class="team-head">
+        <span class="team-name"><span class="dot blue"></span>청팀</span>
+        <span class="team-goal" id="goal-blue">완주 0/4</span>
+      </div>
+      <div class="waiting-row" id="wait-blue"></div>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <svg class="board-svg" id="board-svg" viewBox="0 0 320 320"></svg>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-top">
+      <span class="status-msg" id="status-msg">홍팀 차례! 윷을 던져 주세요</span>
+      <button class="undo-btn" id="undo-btn" type="button" disabled>되돌리기</button>
+    </div>
+    <div class="moves-row" id="moves-row" style="display:none;"></div>
+  </div>
+
+  <div class="yut-dock">
+    <div class="sticks-mini" id="sticks-mini" title="눌러서 던지기"></div>
+    <button class="throw-btn" id="throw-btn" type="button">윷 던지기!</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const KEY_BACKDO = "yut_opt_backdo";
+  const KEY_NAK = "yut_opt_nak";
+  const KEY_SOUND = "yut_opt_sound";
+
+  let useBackdo = localStorage.getItem(KEY_BACKDO) !== "false";
+  let useNak = localStorage.getItem(KEY_NAK) === "true";
+  let useSound = localStorage.getItem(KEY_SOUND) !== "false";
+
+  // 29 board nodes (0..28)
+  const NODES = {
+    0:  { x: 292, y: 292, corner: true, label: "출발" },
+    1:  { x: 292, y: 239.2 },
+    2:  { x: 292, y: 186.4 },
+    3:  { x: 292, y: 133.6 },
+    4:  { x: 292, y: 80.8 },
+    5:  { x: 292, y: 28, corner: true },
+    6:  { x: 239.2, y: 28 },
+    7:  { x: 186.4, y: 28 },
+    8:  { x: 133.6, y: 28 },
+    9:  { x: 80.8, y: 28 },
+    10: { x: 28, y: 28, corner: true },
+    11: { x: 28, y: 80.8 },
+    12: { x: 28, y: 133.6 },
+    13: { x: 28, y: 186.4 },
+    14: { x: 28, y: 239.2 },
+    15: { x: 28, y: 292, corner: true },
+    16: { x: 80.8, y: 292 },
+    17: { x: 133.6, y: 292 },
+    18: { x: 186.4, y: 292 },
+    19: { x: 239.2, y: 292 },
+    20: { x: 160, y: 160, corner: true },
+    21: { x: 248, y: 72 },
+    22: { x: 204, y: 116 },
+    23: { x: 116, y: 204 },
+    24: { x: 72, y: 248 },
+    25: { x: 72, y: 72 },
+    26: { x: 116, y: 116 },
+    27: { x: 204, y: 204 },
+    28: { x: 248, y: 248 }
+  };
+
+  const LINES = [
+    [0, 5], [5, 10], [10, 15], [15, 0],
+    [5, 20], [20, 15], [10, 20], [20, 0]
+  ];
+
+  // Game state
+  let currentTeam = "red"; // "red" | "blue"
+  let throwsLeft = 1;
+  let pendingMoves = []; // [{ id, name, steps }]
+  let selectedMoveIdx = 0;
+  let moveIdSeq = 1;
+  let sticks = [true, false, false, false];
+  let isThrowing = false;
+  let winner = null;
+  let statusText = "홍팀 차례! 윷을 던져 주세요";
+  let undoStack = [];
+
+  // Pieces: 4 per team
+  // state: "waiting" | "board" | "finished"
+  let pieces = [];
+
+  function initGame() {
+    currentTeam = "red";
+    throwsLeft = 1;
+    pendingMoves = [];
+    selectedMoveIdx = 0;
+    winner = null;
+    statusText = "홍팀 차례! 윷을 던져 주세요";
+    undoStack = [];
+    pieces = [];
+    ["red", "blue"].forEach(team => {
+      for (let i = 0; i < 4; i++) {
+        pieces.push({
+          id: `${team}-${i}`,
+          team,
+          idx: i + 1,
+          state: "waiting",
+          pos: -1,
+          path: []
+        });
+      }
+    });
+    renderAll();
+  }
+
+  function pushUndo() {
+    undoStack.push(JSON.stringify({
+      currentTeam, throwsLeft, pendingMoves, selectedMoveIdx, winner, statusText, pieces
+    }));
+    if (undoStack.length > 20) undoStack.shift();
+  }
+
+  function undo() {
+    if (undoStack.length === 0) return;
+    const snap = JSON.parse(undoStack.pop());
+    currentTeam = snap.currentTeam;
+    throwsLeft = snap.throwsLeft;
+    pendingMoves = snap.pendingMoves;
+    selectedMoveIdx = snap.selectedMoveIdx;
+    winner = snap.winner;
+    statusText = snap.statusText;
+    pieces = snap.pieces;
+    renderAll();
+  }
+
+  // 한 칸 앞으로 갈 때의 다음 칸.
+  // 0번(출발)에서 막 나온 말은 1번으로 나가고, 19·28번에서 0번으로 들어오는 것은 완주(computeDestination에서 99로 처리).
+  function nextNodeForward(cur, isStartOfMove, prevInMove) {
+    if (cur === 99) return 99;
+    if (cur === 0) return 1;
+    if (cur === 5) return isStartOfMove ? 21 : 6;
+    if (cur === 10) return isStartOfMove ? 25 : 11;
+    if (cur === 20) {
+      if (isStartOfMove) return 27;
+      return prevInMove === 22 ? 23 : 27;
+    }
+    if (cur === 21) return 22;
+    if (cur === 22) return 20;
+    if (cur === 23) return 24;
+    if (cur === 24) return 15;
+    if (cur === 25) return 26;
+    if (cur === 26) return 20;
+    if (cur === 27) return 28;
+    if (cur === 28) return 0;
+    if (cur === 19) return 0;
+    return cur + 1;
+  }
+
+  function computeDestination(piece, steps) {
+    if (steps === -1) {
+      // Backdo
+      if (piece.state !== "board") return null;
+      if (piece.path.length > 1) {
+        const prev = piece.path[piece.path.length - 2];
+        // 출발점 바로 앞은 되돌아갈 칸이 없어 대기로 돌아간다
+        if (prev === 0) return { dest: -1, newPath: [] };
+        return { dest: prev, newPath: piece.path.slice(0, -1) };
+      }
+      return { dest: -1, newPath: [] };
+    }
+
+    // Forward move (1..5)
+    let cur = piece.state === "waiting" ? 0 : piece.pos;
+    let newPath = piece.state === "waiting" ? [0] : piece.path.slice();
+    let prevInMove = null;
+
+    for (let s = 0; s < steps; s++) {
+      if (cur === 99) break;
+      const isStart = (s === 0 && piece.state === "board");
+      const nxt = nextNodeForward(cur, isStart, prevInMove);
+      prevInMove = cur;
+      if (nxt === 0) {
+        // 19·28번에서 출발점으로 돌아오면 완주
+        cur = 99;
+        break;
+      }
+      cur = nxt;
+      newPath.push(cur);
+    }
+    return { dest: cur, newPath };
+  }
+
+  function getMovableGroupInfo() {
+    if (pendingMoves.length === 0 || winner) return { canWait: false, boardPositions: new Set(), destPreview: null };
+    const move = pendingMoves[selectedMoveIdx] || pendingMoves[0];
+    const teamPieces = pieces.filter(p => p.team === currentTeam);
+    const hasWaiting = teamPieces.some(p => p.state === "waiting");
+    const canWait = hasWaiting && move.steps !== -1;
+
+    const boardPositions = new Set();
+    teamPieces.forEach(p => {
+      if (p.state === "board") boardPositions.add(p.pos);
+    });
+
+    return { canWait, boardPositions, move };
+  }
+
+  function applyMoveToPiece(targetPiece) {
+    if (pendingMoves.length === 0 || winner) return;
+    const move = pendingMoves[selectedMoveIdx];
+    if (!move) return;
+    if (targetPiece.state === "waiting" && move.steps === -1) return;
+
+    pushUndo();
+
+    // Find all pieces stacked with targetPiece (if on board)
+    const movingStack = targetPiece.state === "board"
+      ? pieces.filter(p => p.team === currentTeam && p.state === "board" && p.pos === targetPiece.pos)
+      : [targetPiece];
+
+    const { dest, newPath } = computeDestination(targetPiece, move.steps);
+    if (dest === null) return;
+
+    let capturedCount = 0;
+    if (dest === -1) {
+      movingStack.forEach(p => {
+        p.state = "waiting";
+        p.pos = -1;
+        p.path = [];
+      });
+      statusText = "빽도! 출발점 앞이라 대기로 돌아왔어요";
+    } else if (dest === 99) {
+      movingStack.forEach(p => {
+        p.state = "finished";
+        p.pos = 99;
+        p.path = [];
+      });
+    } else {
+      // Check opponent capture
+      const oppTeam = currentTeam === "red" ? "blue" : "red";
+      const oppAtDest = pieces.filter(p => p.team === oppTeam && p.state === "board" && p.pos === dest);
+      if (oppAtDest.length > 0) {
+        capturedCount = oppAtDest.length;
+        oppAtDest.forEach(p => {
+          p.state = "waiting";
+          p.pos = -1;
+          p.path = [];
+        });
+      }
+      movingStack.forEach(p => {
+        p.state = "board";
+        p.pos = dest;
+        p.path = newPath.slice();
+      });
+    }
+
+    // Consume move
+    pendingMoves.splice(selectedMoveIdx, 1);
+    if (selectedMoveIdx >= pendingMoves.length) selectedMoveIdx = Math.max(0, pendingMoves.length - 1);
+
+    // Check win
+    const finishedCount = pieces.filter(p => p.team === currentTeam && p.state === "finished").length;
+    if (finishedCount === 4) {
+      winner = currentTeam;
+      statusText = `${currentTeam === "red" ? "홍팀" : "청팀"} 승리!`;
+      playWoodSound(true);
+      renderAll();
+      return;
+    }
+
+    if (capturedCount > 0) {
+      throwsLeft += 1;
+      statusText = `잡았다! ${currentTeam === "red" ? "홍팀" : "청팀"} 한 번 더 던지세요!`;
+      playWoodSound(true);
+    } else if (dest === 99) {
+      statusText = `${movingStack.length > 1 ? movingStack.length + "개 업고 " : ""}완주!`;
+    }
+
+    checkTurnEnd();
+    renderAll();
+  }
+
+  function checkTurnEnd() {
+    if (winner) return;
+    // If no throws left and no pending moves -> switch team
+    if (throwsLeft === 0 && pendingMoves.length === 0) {
+      currentTeam = currentTeam === "red" ? "blue" : "red";
+      throwsLeft = 1;
+      statusText = `${currentTeam === "red" ? "홍팀" : "청팀"} 차례! 윷을 던져 주세요`;
+      return;
+    }
+    // If no throws left, only Backdo remains, and no pieces on board -> auto-pass
+    if (throwsLeft === 0 && pendingMoves.length > 0) {
+      const onBoard = pieces.some(p => p.team === currentTeam && p.state === "board");
+      const allBackdo = pendingMoves.every(m => m.steps === -1);
+      if (!onBoard && allBackdo) {
+        pendingMoves = [];
+        currentTeam = currentTeam === "red" ? "blue" : "red";
+        throwsLeft = 1;
+        statusText = `나와 있는 말이 없어 빽도 무효! ${currentTeam === "red" ? "홍팀" : "청팀"} 차례`;
+      }
+    }
+  }
+
+  function throwYut() {
+    if (isThrowing || throwsLeft <= 0 || winner) return;
+    isThrowing = true;
+    pushUndo();
+
+    const isNak = useNak && Math.random() < 0.04;
+    sticks = [0, 1, 2, 3].map(() => Math.random() < 0.57);
+
+    const mini = document.getElementById("sticks-mini");
+    mini.classList.remove("throwing");
+    void mini.offsetWidth;
+    mini.classList.add("throwing");
+
+    let res;
+    if (isNak) {
+      res = { name: "낙!", steps: 0, extra: false };
+    } else {
+      const belly = sticks.filter(Boolean).length;
+      if (belly === 0) res = { name: "모", steps: 5, extra: true };
+      else if (belly === 1) {
+        if (sticks[0] && useBackdo) res = { name: "빽도", steps: -1, extra: false };
+        else res = { name: "도", steps: 1, extra: false };
+      }
+      else if (belly === 2) res = { name: "개", steps: 2, extra: false };
+      else if (belly === 3) res = { name: "걸", steps: 3, extra: false };
+      else res = { name: "윷", steps: 4, extra: true };
+    }
+
+    playWoodSound(res.extra);
+    if (navigator.vibrate) navigator.vibrate(res.extra ? [25, 40, 35] : 20);
+    renderSticks();
+
+    setTimeout(() => {
+      mini.classList.remove("throwing");
+      throwsLeft -= 1;
+
+      if (res.steps === 0) {
+        statusText = `아앗, 낙! ${pendingMoves.length > 0 ? "남은 패를 옮기세요" : ""}`;
+      } else {
+        pendingMoves.push({ id: moveIdSeq++, name: res.name, steps: res.steps });
+        selectedMoveIdx = pendingMoves.length - 1;
+        if (res.extra) {
+          throwsLeft += 1;
+          statusText = `${res.name}! 한 번 더 던지세요!`;
+        } else {
+          statusText = `${res.name} 나왔어요! 옮길 말을 눌러 주세요`;
+        }
+      }
+
+      checkTurnEnd();
+      isThrowing = false;
+      renderAll();
+    }, 320);
+  }
+
+  // Sound
+  function playWoodSound(isBonus) {
+    if (!useSound) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [0, 0.05, 0.11, 0.18].forEach((delay, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(240 + idx * 45 + Math.random() * 35, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(95, now + delay + 0.055);
+        gain.gain.setValueAtTime(0.2, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.065);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.07);
+      });
+      if (isBonus) {
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + 0.24 + i * 0.06);
+          gain.gain.setValueAtTime(0.11, now + 0.24 + i * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48 + i * 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + 0.24 + i * 0.06);
+          osc.stop(now + 0.5 + i * 0.06);
+        });
+      }
+      setTimeout(() => ctx.close && ctx.close(), 1000);
+    } catch (e) {}
+  }
+
+  // Rendering
+  function renderSticks() {
+    const mini = document.getElementById("sticks-mini");
+    mini.innerHTML = sticks.map((isBelly, idx) => {
+      if (isBelly) {
+        const mid = (idx === 0 && useBackdo)
+          ? `<circle cx="10" cy="25" r="4" fill="#C83E2B"/>`
+          : `<path d="M7 22 L13 28 M13 22 L7 28" stroke="#8C5832" stroke-width="1.6" stroke-linecap="round"/>`;
+        return `<svg class="mini-stick" viewBox="0 0 20 50">
+          <rect x="2" y="2" width="16" height="46" rx="7" fill="#F3DFC1" stroke="#B68A56" stroke-width="1.5"/>
+          <path d="M7 10 L13 16 M13 10 L7 16" stroke="#8C5832" stroke-width="1.6" stroke-linecap="round"/>
+          ${mid}
+          <path d="M7 34 L13 40 M13 34 L7 40" stroke="#8C5832" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>`;
+      }
+      return `<svg class="mini-stick" viewBox="0 0 20 50">
+        <rect x="2" y="2" width="16" height="46" rx="7" fill="#8C5832" stroke="#4A2A13" stroke-width="1.5"/>
+      </svg>`;
+    }).join("");
+  }
+
+  function renderBoard() {
+    const svg = document.getElementById("board-svg");
+    const info = getMovableGroupInfo();
+    let html = "";
+
+    // Lines
+    LINES.forEach(([a, b]) => {
+      const n1 = NODES[a], n2 = NODES[b];
+      html += `<line x1="${n1.x}" y1="${n1.y}" x2="${n2.x}" y2="${n2.y}" stroke="var(--board-line)" stroke-width="2.5" stroke-linecap="round"/>`;
+    });
+
+    // Nodes
+    Object.keys(NODES).forEach(k => {
+      const id = Number(k);
+      const n = NODES[id];
+      const r = n.corner ? 13 : 9;
+      html += `<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="var(--surface)" stroke="var(--board-line)" stroke-width="2"/>`;
+      if (n.corner && id !== 0) {
+        html += `<circle cx="${n.x}" cy="${n.y}" r="5" fill="var(--board-line)" opacity="0.45"/>`;
+      }
+      if (id === 0) {
+        html += `<text x="${n.x}" y="${n.y + 3.5}" text-anchor="middle" font-size="8.5" font-weight="800" fill="var(--ink-muted)">출발</text>`;
+      }
+    });
+
+    // Group board pieces by pos
+    const byPos = {};
+    pieces.filter(p => p.state === "board").forEach(p => {
+      if (!byPos[p.pos]) byPos[p.pos] = [];
+      byPos[p.pos].push(p);
+    });
+
+    Object.keys(byPos).forEach(posKey => {
+      const pos = Number(posKey);
+      const group = byPos[pos];
+      const rep = group[0];
+      const n = NODES[pos];
+      const isSelectable = rep.team === currentTeam && pendingMoves.length > 0 && !winner;
+      const fill = rep.team === "red" ? "var(--red)" : "var(--blue)";
+      const count = group.length;
+
+      html += `<g class="piece-group ${isSelectable ? "piece-selectable" : ""}" data-pos="${pos}">`;
+      if (isSelectable) {
+        html += `<circle cx="${n.x}" cy="${n.y}" r="18" fill="none" stroke="var(--gold)" stroke-width="2.5"/>`;
+      }
+      html += `<circle cx="${n.x}" cy="${n.y}" r="13.5" fill="${fill}" stroke="#fff" stroke-width="2.5"/>`;
+      html += `<text x="${n.x}" y="${n.y + 4.5}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${count > 1 ? count + "업" : rep.idx}</text>`;
+      html += `</g>`;
+    });
+
+    svg.innerHTML = html;
+
+    svg.querySelectorAll(".piece-group").forEach(el => {
+      el.addEventListener("click", () => {
+        const pos = Number(el.getAttribute("data-pos"));
+        const rep = pieces.find(p => p.team === currentTeam && p.state === "board" && p.pos === pos);
+        if (rep) applyMoveToPiece(rep);
+      });
+    });
+  }
+
+  function renderTeams() {
+    const info = getMovableGroupInfo();
+    ["red", "blue"].forEach(team => {
+      const card = document.getElementById(`card-${team}`);
+      card.classList.toggle("turn", currentTeam === team && !winner);
+
+      const finished = pieces.filter(p => p.team === team && p.state === "finished").length;
+      document.getElementById(`goal-${team}`).textContent = `완주 ${finished}/4`;
+
+      const waiting = pieces.filter(p => p.team === team && p.state === "waiting");
+      const row = document.getElementById(`wait-${team}`);
+      if (waiting.length === 0) {
+        row.innerHTML = `<span class="wait-empty">대기 말 없음</span>`;
+      } else {
+        const canSelect = team === currentTeam && info.canWait && !winner;
+        row.innerHTML = waiting.map(p => `
+          <button type="button" class="wait-piece ${team} ${canSelect ? "selectable" : ""}" data-pid="${p.id}">${p.idx}</button>
+        `).join("");
+        row.querySelectorAll(".wait-piece").forEach(btn => {
+          btn.addEventListener("click", () => {
+            if (team !== currentTeam || !info.canWait || winner) return;
+            const pid = btn.getAttribute("data-pid");
+            const piece = pieces.find(p => p.id === pid);
+            if (piece) applyMoveToPiece(piece);
+          });
+        });
+      }
+    });
+  }
+
+  function renderControls() {
+    document.getElementById("status-msg").textContent = statusText;
+    document.getElementById("undo-btn").disabled = undoStack.length === 0;
+
+    const movesRow = document.getElementById("moves-row");
+    if (pendingMoves.length === 0) {
+      movesRow.style.display = "none";
+      movesRow.innerHTML = "";
+    } else {
+      movesRow.style.display = "flex";
+      movesRow.innerHTML = `<span style="font-size:12px;font-weight:700;color:var(--ink-muted);">쓸 패:</span>` +
+        pendingMoves.map((m, idx) => `
+          <button type="button" class="move-chip ${idx === selectedMoveIdx ? "selected" : ""}" data-midx="${idx}">${m.name}</button>
+        `).join("");
+      movesRow.querySelectorAll(".move-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          selectedMoveIdx = Number(chip.getAttribute("data-midx"));
+          renderAll();
+        });
+      });
+    }
+
+    const throwBtn = document.getElementById("throw-btn");
+    throwBtn.className = "throw-btn " + (currentTeam === "blue" ? "blue-turn" : "");
+    throwBtn.disabled = throwsLeft <= 0 || !!winner;
+    throwBtn.textContent = throwsLeft > 1 ? `윷 던지기 (${throwsLeft})` : "윷 던지기!";
+
+    const winBanner = document.getElementById("win-banner");
+    if (winner) {
+      winBanner.classList.add("show");
+      document.getElementById("win-title").textContent = winner === "red" ? "🎉 홍팀 승리!" : "🎉 청팀 승리!";
+    } else {
+      winBanner.classList.remove("show");
+    }
+  }
+
+  function renderAll() {
+    renderTeams();
+    renderBoard();
+    renderControls();
+    renderSticks();
+  }
+
+  function syncToggleUI() {
+    document.getElementById("btn-backdo").classList.toggle("active", useBackdo);
+    document.getElementById("btn-nak").classList.toggle("active", useNak);
+    document.getElementById("btn-sound").classList.toggle("active", useSound);
+  }
+
+  document.getElementById("btn-backdo").addEventListener("click", () => {
+    useBackdo = !useBackdo;
+    localStorage.setItem(KEY_BACKDO, String(useBackdo));
+    syncToggleUI();
+    renderSticks();
+  });
+
+  document.getElementById("btn-nak").addEventListener("click", () => {
+    useNak = !useNak;
+    localStorage.setItem(KEY_NAK, String(useNak));
+    syncToggleUI();
+  });
+
+  document.getElementById("btn-sound").addEventListener("click", () => {
+    useSound = !useSound;
+    localStorage.setItem(KEY_SOUND, String(useSound));
+    syncToggleUI();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", initGame);
+  document.getElementById("win-reset-btn").addEventListener("click", initGame);
+  document.getElementById("undo-btn").addEventListener("click", undo);
+  document.getElementById("throw-btn").addEventListener("click", throwYut);
+  document.getElementById("sticks-mini").addEventListener("click", throwYut);
+
+  syncToggleUI();
+  initGame();
+})();
+</script>
+</body>
+</html>
